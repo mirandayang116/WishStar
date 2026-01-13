@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy Transitions | Starry Night to Planet Navigator</title>
+
+  <!-- Instruction font (Cormorant Garamond) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --accent-purple: rgba(216, 180, 254, 0.95);
+      --accent-blue: rgba(170, 220, 255, 0.95);
+      --accent-yellow: rgba(255, 226, 125, 0.98);
+    }
+
+    body { margin: 0; overflow: hidden; background-color: #010204; font-family: 'Segoe UI', sans-serif; }
+    canvas { display: block; position: absolute; top: 0; left: 0; }
+    .input_video { display: none; }
+
+    /* ===== Instructions: movie-style on right (no card) ===== */
+    #instruction-right {
+      position: absolute;
+      right: 38px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 21;
+      pointer-events: none;
+
+      width: min(520px, calc(100vw - 76px));
+      max-width: 520px;
+
+      height: 170px;
+    }
+
+    #instruction-inner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+
+      padding-left: 18px;
+      border-left: 2px solid rgba(255,255,255,0.78);
+      filter: drop-shadow(0 10px 30px rgba(0,0,0,0.45));
+    }
+
+    #hint-scene1 {
+      font-family: "Cormorant Garamond", serif;
+      color: rgba(255,255,255,0.95);
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      margin: 0;
+      text-shadow: 0 0 18px rgba(160, 210, 255, 0.16);
+      min-height: 1.2em;
+    }
+
+    #subhint-scene1 {
+      font-family: "Cormorant Garamond", serif;
+      color: rgba(255,255,255,0.78);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      line-height: 1.28;
+      margin: 14px 0 0 0;
+      text-shadow: 0 0 16px rgba(120, 170, 255, 0.12);
+      min-height: 1.2em;
+    }
+
+    /* Highlight tokens inside instructions */
+    .kw-purple { color: var(--accent-purple); font-weight: 600; }
+    .kw-blue { color: var(--accent-blue); font-weight: 600; }
+    .kw-yellow { color: var(--accent-yellow); font-weight: 600; }
+
+    /* ===== Hand indicator: tag ONLY (no dot) ===== */
+    #hand-indicator-scene1 {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 32px rgba(0,0,0,0.28);
+      backdrop-filter: blur(10px);
+
+      font-family: "Cormorant Garamond", serif;
+      color: rgba(255,255,255,0.86);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      line-height: 1;
+
+      transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease, color 240ms ease;
+    }
+
+    /* Per requirement: purple = fist, blue = palm */
+    #hand-indicator-scene1.is-fist {
+      background: rgba(216, 180, 254, 0.12);
+      border-color: rgba(216, 180, 254, 0.28);
+      color: rgba(255,255,255,0.92);
+      box-shadow:
+        0 10px 32px rgba(0,0,0,0.28),
+        0 0 26px rgba(216, 180, 254, 0.18);
+    }
+
+    #hand-indicator-scene1.is-palm {
+      background: rgba(170, 220, 255, 0.12);
+      border-color: rgba(170, 220, 255, 0.28);
+      color: rgba(255,255,255,0.92);
+      box-shadow:
+        0 10px 32px rgba(0,0,0,0.28),
+        0 0 26px rgba(170, 220, 255, 0.18);
+    }
+
+    #hand-indicator-scene1.is-none {
+      background: rgba(0,0,0,0.16);
+      border-color: rgba(255,255,255,0.10);
+      color: rgba(255,255,255,0.78);
+      box-shadow: 0 10px 32px rgba(0,0,0,0.24);
+    }
+
+    #hand-text-scene1 {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: min(520px, calc(100vw - 140px));
+    }
+
+    /* ===== Music toggle (top-right) ===== */
+    #music-toggle {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      z-index: 50;
+      pointer-events: auto;
+
+      display: none; /* shown after the initial "Enable music?" choice */
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 32px rgba(0,0,0,0.26);
+      backdrop-filter: blur(10px);
+
+      color: rgba(255,255,255,0.88);
+      font-family: "Cormorant Garamond", serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+
+      cursor: pointer;
+      user-select: none;
+
+      transition: background 240ms ease, border-color 240ms ease, box-shadow 240ms ease, transform 120ms ease;
+    }
+
+    #music-toggle:active { transform: scale(0.98); }
+
+    #music-toggle .pill {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.16);
+      position: relative;
+      box-shadow: inset 0 0 16px rgba(0,0,0,0.25);
+    }
+
+    #music-toggle .knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.80);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+      transition: transform 220ms ease, background 220ms ease;
+    }
+
+    #music-toggle.is-on {
+      border-color: rgba(255,255,255,0.14);
+      box-shadow: 0 10px 32px rgba(0,0,0,0.26), 0 0 22px rgba(170, 220, 255, 0.12);
+    }
+
+    #music-toggle.is-on .knob {
+      transform: translateX(20px);
+      background: rgba(170, 220, 255, 0.92);
+    }
+
+    #music-toggle.is-off {
+      box-shadow: 0 10px 32px rgba(0,0,0,0.26), 0 0 18px rgba(216, 180, 254, 0.08);
+    }
+
+    /* Loading overlay */
+    #loading {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: black;
+      display: none; /* IMPORTANT: now shown only AFTER music choice */
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      text-align: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+
+    .spinner {
+      width: 50px; height: 50px;
+      border: 5px solid #333;
+      border-top: 5px solid #A855F7;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    #loading-title {
+      color: rgba(255,255,255,0.9);
+      letter-spacing: 1px;
+    }
+
+    #loading-sub {
+      color: rgba(255,255,255,0.55);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    #loading-actions {
+      margin-top: 18px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .loading-btn {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.92);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .loading-btn:active { transform: scale(0.98); }
+    .loading-btn.ghost { background: rgba(0,0,0,0.10); }
+
+    /* ===== Music prompt (used as the initial screen) ===== */
+    #music-permission{
+      position: fixed;
+      inset: 0;
+      z-index: 120; /* above loading (100) and music toggle (50) */
+      display: flex; /* INITIAL SCREEN */
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    #music-permission .mp-card{
+      width: min(420px, calc(100vw - 48px));
+      border-radius: 18px;
+      padding: 18px 18px 16px 18px;
+      background: rgba(10,12,18,0.72);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+      color: rgba(255,255,255,0.92);
+      font-family: "Cormorant Garamond", serif;
+    }
+
+    #music-permission .mp-title{
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      margin-bottom: 6px;
+    }
+
+    #music-permission .mp-sub{
+      font-size: 15px;
+      opacity: 0.82;
+      line-height: 1.35;
+      margin-bottom: 14px;
+    }
+
+    #music-permission .mp-actions{
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    #music-permission .mp-btn{
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.92);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    #music-permission .mp-btn:active{ transform: scale(0.98); }
+
+    #music-permission .mp-ghost{
+      background: rgba(0,0,0,0.10);
+    }
+  </style>
+
+  <!-- MediaPipe -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <!-- Three.js import map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <!-- MediaPipe input video (hidden) -->
+  <video class="input_video" playsinline></video>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div id="loading-title">Calibrating the galaxy...</div>
+    <div id="loading-sub">Aligning starlight and gestures</div>
+
+    <div id="loading-actions">
+      <button id="btn-continue" class="loading-btn">Continue</button>
+      <button id="btn-retry" class="loading-btn ghost">Retry camera</button>
+    </div>
+  </div>
+
+  <!-- Initial screen: Music choice (then we start camera + meteor scene) -->
+  <div id="music-permission">
+    <div class="mp-card">
+      <div class="mp-title">Enable music?</div>
+      <div class="mp-sub">This soothing and beautiful music is recommended to be on to ensure your full experience.</div>
+
+      <div class="mp-actions">
+        <button id="mp-no" class="mp-btn mp-ghost">Not now</button>
+        <button id="mp-enable" class="mp-btn">Enable Music</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Music toggle (top-right) -->
+  <div id="music-toggle" class="is-off" aria-label="Music toggle" role="button" tabindex="0">
+    <span id="music-label">Music</span>
+    <span class="pill"><span class="knob"></span></span>
+  </div>
+
+  <!-- Movie-style instructions on the right -->
+  <div id="instruction-right">
+    <div id="instruction-inner">
+      <div id="hint-scene1"></div>
+      <div id="subhint-scene1"></div>
+    </div>
+  </div>
+
+  <!-- Hand tag ONLY (no dot) -->
+  <div id="hand-indicator-scene1" class="is-none">
+    <span id="hand-text-scene1">No hand detected</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const hintEl = document.getElementById('hint-scene1');
+    const subhintEl = document.getElementById('subhint-scene1');
+
+    const handTag = document.getElementById('hand-indicator-scene1');
+    const handTextScene1 = document.getElementById('hand-text-scene1');
+
+    // ===== Loading / calibration control (fixes "stuck at calibrating") =====
+    const loadingEl = document.getElementById('loading');
+    const loadingTitleEl = document.getElementById('loading-title');
+    const loadingSubEl = document.getElementById('loading-sub');
+    const loadingActionsEl = document.getElementById('loading-actions');
+    const btnContinue = document.getElementById('btn-continue');
+    const btnRetry = document.getElementById('btn-retry');
+
+    let appStarted = false;
+    let calibrated = false;
+    let sawFirstHandResult = false;
+
+    function showLoadingActions(show) {
+      if (!loadingActionsEl) return;
+      loadingActionsEl.style.display = show ? "flex" : "none";
+    }
+
+    function setLoadingText(title, sub) {
+      if (loadingTitleEl) loadingTitleEl.textContent = title || "";
+      if (loadingSubEl) loadingSubEl.textContent = sub || "";
+    }
+
+    function finishCalibration({ reason = "ok" } = {}) {
+      if (calibrated) return;
+      calibrated = true;
+
+      if (loadingEl) loadingEl.style.display = "none";
+
+      // Start word-by-word instructions only after overlay is removed
+      enableHUDAndPlay("scene1-ready");
+      updateHandUI();
+
+      if (!appStarted) {
+        appStarted = true;
+        animate();
+      }
+
+      if (reason !== "ok") {
+        console.warn("[WishStar] Calibration finished with reason:", reason);
+      }
+    }
+
+    function failCalibrationUI(message, sub) {
+      setLoadingText(message || "Camera not ready", sub || "Allow camera access, then retry — or continue without gestures.");
+      showLoadingActions(true);
+    }
+
+    btnContinue?.addEventListener("click", () => {
+      // Continue even if camera never starts (experience will still render).
+      finishCalibration({ reason: "manual_continue" });
+    });
+
+    // ===== Music (initial choice screen + toggle later) =====
+    const MUSIC_URL = "./slow-summer-eve.mp3";
+
+    const musicToggle = document.getElementById("music-toggle");
+    const musicLabel = document.getElementById("music-label");
+
+    const permUI = document.getElementById("music-permission");
+    const permEnableBtn = document.getElementById("mp-enable");
+    const permNoBtn = document.getElementById("mp-no");
+
+    const LS_KEY_WANTED = "wishstar_music_wanted"; // "1" or "0"
+
+    const bgm = new Audio(MUSIC_URL);
+    bgm.loop = true;
+    bgm.preload = "auto";
+    bgm.volume = 0.75;
+    bgm.load();
+
+    let musicWanted =
+      localStorage.getItem(LS_KEY_WANTED) !== null
+        ? (localStorage.getItem(LS_KEY_WANTED) === "1")
+        : true;
+
+    let musicPlaying = false;
+
+    function setMusicUI(isOn) {
+      musicPlaying = isOn;
+      musicToggle.classList.toggle("is-on", isOn);
+      musicToggle.classList.toggle("is-off", !isOn);
+      musicLabel.textContent = "Music";
+    }
+
+    function showPermissionPrompt(show) {
+      if (!permUI) return;
+      permUI.style.display = show ? "flex" : "none";
+    }
+
+    async function tryStartMusic({ fromUserGesture = false } = {}) {
+      if (!musicWanted) return false;
+
+      try {
+        const p = bgm.play();
+        if (p && typeof p.then === "function") await p;
+
+        setMusicUI(true);
+        return true;
+      } catch (e) {
+        setMusicUI(false);
+        return false;
+      }
+    }
+
+    function stopMusic() {
+      bgm.pause();
+      setMusicUI(false);
+    }
+
+    function persistWanted() {
+      localStorage.setItem(LS_KEY_WANTED, musicWanted ? "1" : "0");
+    }
+
+    bgm.addEventListener("play", () => setMusicUI(true));
+    bgm.addEventListener("pause", () => setMusicUI(false));
+
+    async function toggleMusic() {
+      musicWanted = !musicWanted;
+
+      if (!musicWanted) {
+        stopMusic();
+        persistWanted();
+        return;
+      }
+
+      // user gesture: try to start; if blocked, revert to off to keep state consistent
+      const ok = await tryStartMusic({ fromUserGesture: true });
+      if (!ok) {
+        musicWanted = false;
+        persistWanted();
+        stopMusic();
+        return;
+      }
+
+      persistWanted();
+    }
+
+    musicToggle.addEventListener("click", () => { toggleMusic(); });
+    musicToggle.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleMusic();
+      }
+    });
+
+    setMusicUI(false);
+    showPermissionPrompt(true); // initial screen
+    // keep toggle hidden until user chooses
+    if (musicToggle) musicToggle.style.display = "none";
+
+    // ===== Movie-style word-by-word instruction animation (STRICT SEQUENCE) =====
+    let instrTimers = { hint: null, sub: null };
+    let instructionRunId = 0;
+
+    // Gate HUD so it doesn't animate behind the loading overlay
+    let hudReady = false;
+    let pendingHUDStage = null;
+
+    function clearInstrTimers() {
+      if (instrTimers.hint) { clearInterval(instrTimers.hint); instrTimers.hint = null; }
+      if (instrTimers.sub) { clearInterval(instrTimers.sub); instrTimers.sub = null; }
+    }
+
+    function enableHUDAndPlay(stage = "scene1-ready") {
+      hudReady = true;
+
+      clearInstrTimers();
+      hintEl.innerHTML = "";
+      subhintEl.innerHTML = "";
+
+      setHUDCopy(pendingHUDStage || stage);
+      pendingHUDStage = null;
+    }
+
+    function escapeHTML(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function tokensFromPlainText(text) {
+      return (text || "").trim().split(/\s+/).filter(Boolean).map(w => ({ t: w }));
+    }
+
+    // tokens: [{t:"word", cls:"kw-purple"|"kw-blue"|"kw-yellow"|undefined}, ...]
+    function wordByWordTokens(el, tokens, { wpm = 520, minIntervalMs = 18 } = {}) {
+      if (!el) return { timer: null, done: Promise.resolve() };
+
+      el.innerHTML = "";
+      const list = (tokens || []).filter(x => x && typeof x.t === "string" && x.t.length > 0);
+      if (list.length === 0) return { timer: null, done: Promise.resolve() };
+
+      const intervalMs = Math.max(minIntervalMs, Math.round(60000 / wpm));
+      let i = 0;
+
+      let resolveDone;
+      const done = new Promise((res) => { resolveDone = res; });
+
+      const id = setInterval(() => {
+        i++;
+        const slice = list.slice(0, i).map(tok => {
+          const safe = escapeHTML(tok.t);
+          if (tok.cls) return `<span class="${tok.cls}">${safe}</span>`;
+          return safe;
+        });
+        el.innerHTML = slice.join(" ");
+        if (i >= list.length) {
+          clearInterval(id);
+          resolveDone();
+        }
+      }, intervalMs);
+
+      return { timer: id, done };
+    }
+
+    // Scene state: 1(catch) / 1.5(transition) / 2(planet interaction)
+    let currentActiveScene = 1;
+    const STATE = { isFist: false, isPalmOpen: false, handInFrame: false };
+
+    // Transition stage params (align -> hold -> shuttle zoom)
+    let transitionStartTime = 0;
+    let transitionProgress = 0;
+    const STAGE_DURATIONS = { ALIGN: 1.5, HOLD: 2.0, SHUTTLE: 3.0 };
+
+    // Transition alignment: catch position & camera start
+    const catchPoint = new THREE.Vector3();
+    const camStartPos = new THREE.Vector2(0, 0);
+
+    // Scene1 config
+    const CONFIG1 = {
+      bgColor: new THREE.Color('#010204'),
+      fogDensity: 0.001,
+      mountainFront: new THREE.Color('#000000'),
+      mountainBack: new THREE.Color('#050a14'),
+      meteorHeadColor: new THREE.Color('#ffffff'),
+      meteorTailColor: new THREE.Color('#aaddff'),
+      capturedMeteorColor: new THREE.Color('#d9b3ff'),
+      starColor: new THREE.Color('#aaccff'),
+      ringColor: new THREE.Color('#ffffff')
+    };
+
+    // Utility: clamp / smooth / easing
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    const smooth01 = (x) => { x = clamp01(x); return x * x * (3.0 - 2.0 * x); };
+    const easeOutPow = (x, k) => 1.0 - Math.pow(1.0 - clamp01(x), k);
+
+    // Only change timing, keep look
+    const SIZE_SPLIT = 0.75;
+    const SHUTTLE_TIME_SPLIT = 0.80;
+    const SHUTTLE_BLEND = 0.14;
+
+    const smoother01 = (x) => {
+      x = clamp01(x);
+      return x * x * x * (x * (x * 6 - 15) + 10); // smootherstep
+    };
+
+    function warpShuttleProgressKeepLook(t) {
+      t = clamp01(t);
+      const T1 = SHUTTLE_TIME_SPLIT;
+      const W = Math.min(SHUTTLE_BLEND, T1 * 0.9, (1 - T1) * 0.9);
+
+      const q1 = SIZE_SPLIT * (t / T1);
+      const q2 = SIZE_SPLIT + (1 - SIZE_SPLIT) * ((t - T1) / (1 - T1));
+
+      const k = smoother01((t - (T1 - W)) / (2 * W));
+      const qWarp = clamp01(q1 * (1 - k) + q2 * k);
+
+      return Math.cbrt(qWarp);
+    }
+
+    const MATCH_SCALE_BOOST = 1.34;
+
+    // ---------- Scene1 ----------
+    const scene1 = new THREE.Scene();
+    scene1.background = CONFIG1.bgColor;
+    scene1.fog = new THREE.FogExp2(CONFIG1.bgColor, CONFIG1.fogDensity);
+
+    const aspect = window.innerWidth / window.innerHeight;
+    const frustumSize = 100;
+
+    const camera1 = new THREE.OrthographicCamera(
+      frustumSize * aspect / -2, frustumSize * aspect / 2,
+      frustumSize / 2, frustumSize / -2,
+      1, 3500
+    );
+    camera1.position.z = 100;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    document.body.appendChild(renderer.domElement);
+
+    const composer1 = new EffectComposer(renderer);
+    const renderPass1 = new RenderPass(scene1, camera1);
+    composer1.addPass(renderPass1);
+
+    const bloomPass1 = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      3.0, 1.0, 0.05
+    );
+    composer1.addPass(bloomPass1);
+
+    function createParticleMaterial(color, size, twinkleSpeed = 2.0) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: color },
+          uSize: { value: size * renderer.getPixelRatio() },
+          uTime: { value: 0 },
+          uTwinkleSpeed: { value: twinkleSpeed },
+          uGlobalOpacity: { value: 1.0 }
+        },
+        vertexShader: `
+          uniform float uSize;
+          uniform float uTime;
+          uniform float uTwinkleSpeed;
+          attribute float aScale;
+          attribute float aRandom;
+          varying float vAlpha;
+          void main() {
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = uSize * aScale * (300.0 / -mvPosition.z);
+            gl_Position = projectionMatrix * mvPosition;
+            vAlpha = 0.5 + 0.5 * sin(uTime * uTwinkleSpeed + aRandom * 100.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uGlobalOpacity;
+          varying float vAlpha;
+          void main() {
+            float d = distance(gl_PointCoord, vec2(0.5));
+            if(d > 0.5) discard;
+            float strength = 1.0 - (d * 2.0);
+            strength = pow(strength, 1.5);
+            gl_FragColor = vec4(uColor, strength * vAlpha * uGlobalOpacity);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+    }
+
+    // Scene1 stars
+    const starCount = 40000;
+    const starGeo = new THREE.BufferGeometry();
+    const starPosArr = new Float32Array(starCount * 3);
+    const starScaleArr = new Float32Array(starCount);
+    const starRandArr = new Float32Array(starCount);
+
+    for (let i = 0; i < starCount; i++) {
+      starPosArr[i * 3] = (Math.random() - 0.5) * frustumSize * aspect * 4;
+      starPosArr[i * 3 + 1] = (Math.random() - 0.5) * frustumSize * 4;
+      starPosArr[i * 3 + 2] = -Math.random() * 600 - 50;
+      starScaleArr[i] = Math.random() * 0.8 + 0.2;
+      starRandArr[i] = Math.random();
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPosArr, 3));
+    starGeo.setAttribute('aScale', new THREE.BufferAttribute(starScaleArr, 1));
+    starGeo.setAttribute('aRandom', new THREE.BufferAttribute(starRandArr, 1));
+
+    const starMat = createParticleMaterial(CONFIG1.starColor, 8.0, 2.0);
+    const starSystem = new THREE.Points(starGeo, starMat);
+    scene1.add(starSystem);
+
+    // Scene1 shuttle stars
+    const shuttleStarCount = 200000;
+    const shuttleStarGeo = new THREE.BufferGeometry();
+    const shuttlePosArr = new Float32Array(shuttleStarCount * 3);
+    const shuttleScaleArr = new Float32Array(shuttleStarCount);
+    const shuttleRandArr = new Float32Array(shuttleStarCount);
+
+    for (let i = 0; i < shuttleStarCount; i++) {
+      const cx = (Math.random() - 0.5) * frustumSize * aspect * 2.4;
+      const cy = (Math.random() - 0.5) * frustumSize * 2.4;
+      shuttlePosArr[i * 3] = cx;
+      shuttlePosArr[i * 3 + 1] = cy;
+      shuttlePosArr[i * 3 + 2] = -Math.random() * 2000 - 100;
+      shuttleScaleArr[i] = Math.random() * 0.7 + 0.15;
+      shuttleRandArr[i] = Math.random();
+    }
+    shuttleStarGeo.setAttribute('position', new THREE.BufferAttribute(shuttlePosArr, 3));
+    shuttleStarGeo.setAttribute('aScale', new THREE.BufferAttribute(shuttleScaleArr, 1));
+    shuttleStarGeo.setAttribute('aRandom', new THREE.BufferAttribute(shuttleRandArr, 1));
+
+    const shuttleStarMat = createParticleMaterial(new THREE.Color('#eef4ff'), 5.5, 3.5);
+    shuttleStarMat.uniforms.uGlobalOpacity.value = 0.0;
+    const shuttleStarSystem = new THREE.Points(shuttleStarGeo, shuttleStarMat);
+    scene1.add(shuttleStarSystem);
+
+    // Scene1 ring
+    const ringCount = 2000;
+    const ringGeo = new THREE.BufferGeometry();
+    const ringPosArr = new Float32Array(ringCount * 3);
+    const ringScaleArr = new Float32Array(ringCount);
+    const ringRandArr = new Float32Array(ringCount);
+
+    for (let i = 0; i < ringCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const radius = 250 + (Math.random() - 0.5) * 80;
+      const x = radius * Math.cos(theta);
+      const z = radius * Math.sin(theta) * 0.4 - 300;
+      const y = (Math.random() - 0.5) * 40 + Math.sin(theta) * 50;
+
+      ringPosArr[i * 3] = x;
+      ringPosArr[i * 3 + 1] = y;
+      ringPosArr[i * 3 + 2] = z;
+
+      ringScaleArr[i] = Math.random() * 1.5 + 0.5;
+      ringRandArr[i] = Math.random();
+    }
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPosArr, 3));
+    ringGeo.setAttribute('aScale', new THREE.BufferAttribute(ringScaleArr, 1));
+    ringGeo.setAttribute('aRandom', new THREE.BufferAttribute(ringRandArr, 1));
+
+    const ringMat = createParticleMaterial(CONFIG1.ringColor, 12.0, 2.0);
+    const ringSystem = new THREE.Points(ringGeo, ringMat);
+    scene1.add(ringSystem);
+
+    // Scene1 mountains
+    function createMountainLayer(color, zIndex, jaggedness) {
+      const width = frustumSize * aspect * 3;
+      const segments = 300;
+      const shape = new THREE.Shape();
+      shape.moveTo(-width / 2, -frustumSize);
+
+      for (let i = 0; i <= segments; i++) {
+        const x = (i / segments) * width - width / 2;
+        const progress = i / segments;
+
+        let y = Math.sin(progress * Math.PI * 4) * 8 + Math.sin(progress * Math.PI * 10) * 4;
+        y += Math.sin(progress * 200) * jaggedness;
+        y -= (frustumSize / 2) - 20;
+
+        shape.lineTo(x, y);
+      }
+
+      shape.lineTo(width / 2, -frustumSize);
+      shape.lineTo(-width / 2, -frustumSize);
+
+      const mesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1.0 })
+      );
+      mesh.position.z = zIndex;
+      return mesh;
+    }
+
+    const mountainBack = createMountainLayer(CONFIG1.mountainBack, -5, 0.8);
+    const mountainFront = createMountainLayer(CONFIG1.mountainFront, -1, 1.5);
+    scene1.add(mountainBack);
+    scene1.add(mountainFront);
+    const mountainLayers = [mountainBack, mountainFront];
+
+    // ---------- HUD helpers ----------
+    let lastHUDStage = "";
+
+    function getHandLabel() {
+      if (!STATE.handInFrame) return { text: "No hand detected", mode: "none" };
+      if (STATE.isFist) return { text: "Fist detected", mode: "fist" };
+      if (STATE.isPalmOpen) return { text: "Palm detected", mode: "palm" };
+      return { text: "Hand detected", mode: "neutral" };
+    }
+
+    function updateHandUI() {
+      const h = getHandLabel();
+
+      if (handTextScene1) handTextScene1.textContent = h.text;
+
+      if (handTag) {
+        handTag.classList.remove("is-fist", "is-palm", "is-none");
+
+        if (h.mode === "fist") handTag.classList.add("is-fist");
+        else if (h.mode === "palm") handTag.classList.add("is-palm");
+        else handTag.classList.add("is-none");
+      }
+    }
+
+    function tokensScene(stage) {
+      let hText = "";
+      let sTokens = [];
+
+      if (stage === "scene1-ready") {
+        hText = "Make a wish, then catch a falling star.";
+        sTokens = [
+          {t:"When"},{t:"it"},{t:"streaks"},{t:"across"},{t:"your"},{t:"sky,"},
+          {t:"close",cls:"kw-purple"},{t:"your",cls:"kw-purple"},{t:"fist",cls:"kw-purple"},
+          {t:"to"},{t:"claim"},{t:"it"},{t:"and"},{t:"hold"},{t:"it"},{t:"here."}
+        ];
+      } else if (stage === "scene1-anchored") {
+        hText = "Your wish has found its light.";
+        sTokens = [
+          {t:"That"},{t:"fleeting"},{t:"spark"},{t:"is"},{t:"now"},{t:"your"},{t:"one"},{t:"and"},{t:"only"},
+          {t:"WishStar,"},{t:"bright,"},{t:"steady,"},{t:"and"},{t:"yours."},
+          {t:"Open",cls:"kw-blue"},{t:"your",cls:"kw-blue"},{t:"palm",cls:"kw-blue"},
+          {t:"to"},{t:"begin"},{t:"the"},{t:"journey."}
+        ];
+      } else if (stage === "scene1-traveling") {
+        hText = "Traveling to your WishStar.";
+        sTokens = tokensFromPlainText("Hold still as distance folds inward. Your wish is becoming a place you can return to.");
+      } else if (stage === "scene2-wide") {
+        hText = "This is your WishStar, your wish anchored in the galaxy.";
+        sTokens = [
+          {t:"Made"},{t:"of"},{t:"countless"},{t:"grains"},{t:"of"},{t:"stardust,"},
+          {t:"it"},{t:"glitters"},{t:"like"},{t:"a"},{t:"thousand"},{t:"drifting"},{t:"thoughts."},
+          {t:"Open",cls:"kw-blue"},{t:"your",cls:"kw-blue"},{t:"palm",cls:"kw-blue"},
+          {t:"to"},{t:"move"},{t:"closer."}
+        ];
+      } else if (stage === "scene2-close") {
+        hText = "Up close, your WishStar breathes with you.";
+        sTokens = [
+          {t:"With"},{t:"an"},{t:"open"},{t:"palm,"},
+          {t:"drift",cls:"kw-yellow"},{t:"left",cls:"kw-yellow"},{t:"or",cls:"kw-yellow"},{t:"right",cls:"kw-yellow"},
+          {t:"to"},{t:"let"},{t:"it"},{t:"slowly"},{t:"turn."},
+          {t:"Stardust"},{t:"rotating"},{t:"like"},{t:"thoughts"},{t:"finding"},{t:"their"},{t:"shape."}
+        ];
+      }
+
+      return { hTokens: tokensFromPlainText(hText), sTokens };
+    }
+
+    // ===== Instruction load control (Scene2 gating + one-time typing) =====
+    const stageAnimatedOnce = Object.create(null); // stage -> bool
+    const stageFullyLoaded = Object.create(null);  // stage -> bool
+    const stageLoadedAt = Object.create(null);     // stage -> performance.now() when it became fully loaded
+
+    // 1.5s additional delay AFTER a stage is fully loaded (first wide->close, first close->wide only)
+    const SWITCH_DELAY_MS = 1500;
+    let firstWideToCloseDone = false;
+    let firstCloseToWideDone = false;
+
+    function isStageLoaded(stage) { return !!stageFullyLoaded[stage]; }
+    function setStageLoaded(stage, v) {
+      stageFullyLoaded[stage] = !!v;
+      if (v) stageLoadedAt[stage] = performance.now();
+      else stageLoadedAt[stage] = 0;
+    }
+
+    function renderTokensHTML(tokens) {
+      const list = (tokens || []).filter(x => x && typeof x.t === "string" && x.t.length > 0);
+      return list.map(tok => {
+        const safe = escapeHTML(tok.t);
+        return tok.cls ? `<span class="${tok.cls}">${safe}</span>` : safe;
+      }).join(" ");
+    }
+
+    function canSwitchScene2To(nextTargetDistance) {
+      const now = performance.now();
+
+      // Wide -> Close requires wide instructions fully loaded (+ 1.5s delay on first time only)
+      if (nextTargetDistance === CLOSE_VIEW) {
+        if (!isStageLoaded("scene2-wide")) return false;
+        if (!firstWideToCloseDone) {
+          const t0 = stageLoadedAt["scene2-wide"] || 0;
+          if (!t0) return false;
+          if (now - t0 < SWITCH_DELAY_MS) return false;
+        }
+        return true;
+      }
+
+      // Close -> Wide requires close instructions fully loaded (+ 1.5s delay on first time only)
+      if (nextTargetDistance === WIDE_VIEW) {
+        if (!isStageLoaded("scene2-close")) return false;
+        if (!firstCloseToWideDone) {
+          const t0 = stageLoadedAt["scene2-close"] || 0;
+          if (!t0) return false;
+          if (now - t0 < SWITCH_DELAY_MS) return false;
+        }
+        return true;
+      }
+
+      return true;
+    }
+
+    // Gate HUD so it doesn't animate behind loading overlay
+    async function setHUDCopy(stage) {
+      if (!hudReady) { pendingHUDStage = stage; return; }
+      if (stage === lastHUDStage) return;
+
+      lastHUDStage = stage;
+
+      if (!hintEl || !subhintEl) return;
+
+      instructionRunId++;
+      const myRun = instructionRunId;
+
+      clearInstrTimers();
+      hintEl.innerHTML = "";
+      subhintEl.innerHTML = "";
+
+      // mark not-yet-loaded until we finish (or instantly render)
+      setStageLoaded(stage, false);
+
+      const { hTokens, sTokens } = tokensScene(stage);
+
+      // Already typed once: render instantly (no word-by-word)
+      if (stageAnimatedOnce[stage]) {
+        hintEl.innerHTML = renderTokensHTML(hTokens);
+        subhintEl.innerHTML = renderTokensHTML(sTokens);
+        setStageLoaded(stage, true);
+        return;
+      }
+
+      // First time: type word-by-word, then mark loaded + animated
+      const big = wordByWordTokens(hintEl, hTokens, { wpm: 650, minIntervalMs: 14 });
+      instrTimers.hint = big.timer;
+
+      await big.done;
+      if (myRun !== instructionRunId) return;
+
+      const small = wordByWordTokens(subhintEl, sTokens, { wpm: 520, minIntervalMs: 14 });
+      instrTimers.sub = small.timer;
+
+      await small.done;
+      if (myRun !== instructionRunId) return;
+
+      stageAnimatedOnce[stage] = true;
+      setStageLoaded(stage, true);
+    }
+
+    // ---------- Meteor ----------
+    class MeteorController {
+      constructor() {
+        const headMat = new THREE.ShaderMaterial({
+          uniforms: { uColor: { value: CONFIG1.meteorHeadColor.clone() }, uOpacity: { value: 1.0 } },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+            void main() {
+              float d = distance(vUv, vec2(0.5));
+              if(d > 0.5) discard;
+              float alpha = pow(1.0 - (d * 2.0), 2.0);
+              gl_FragColor = vec4(uColor, alpha * uOpacity);
+            }
+          `,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+
+        this.headMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), headMat);
+        this.headMesh.position.z = 5;
+        scene1.add(this.headMesh);
+
+        const tailGeo = new THREE.BufferGeometry();
+        tailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+        this.tailMat = new THREE.LineBasicMaterial({
+          color: CONFIG1.meteorTailColor, transparent: true, opacity: 0.9, linewidth: 3
+        });
+        this.tailMesh = new THREE.Line(tailGeo, this.tailMat);
+        this.tailMesh.position.z = 5;
+        scene1.add(this.tailMesh);
+
+        this.pos = new THREE.Vector3();
+        this.velocity = new THREE.Vector3();
+        this.len = 18;
+
+        this.active = false;
+        this.hasCaptured = false;
+        this.nextSpawnTime = performance.now() + 1000;
+
+        this.ghosts = [];
+        this.frameCounter = 0;
+
+        this.capturedStar = null;
+        this.captureTime = 0;
+
+        this.headMesh.visible = false;
+        this.tailMesh.visible = false;
+      }
+
+      launch() {
+        this.active = true;
+
+        this.headMesh.visible = true;
+        this.tailMesh.visible = true;
+        this.tailMat.opacity = 0.9;
+
+        this.headMesh.material.uniforms.uColor.value.copy(CONFIG1.meteorHeadColor);
+        this.headMesh.material.uniforms.uOpacity.value = 0.75;
+        this.headMesh.scale.set(1.75, 1.75, 1);
+
+        const w = frustumSize * aspect, h = frustumSize;
+        const targetPos = new THREE.Vector3(-w/2-20, -h/2+(h*(0.25+Math.random()*0.08)), 5);
+
+        let sx, sy;
+        if (Math.random() < 0.5) { sy = h/2+10; sx = (w/2)-(Math.random()*35); }
+        else { sx = w/2+10; sy = (h/2)-(Math.random()*35); }
+
+        this.pos.set(sx, sy, 5);
+
+        this.velocity.copy(
+          new THREE.Vector3().subVectors(targetPos, this.pos).normalize().multiplyScalar(0.5 + Math.random()*0.3)
+        );
+
+        this.len = 15 + Math.random()*5;
+        this.updateVis();
+      }
+
+      updateVis() {
+        this.headMesh.position.copy(this.pos);
+        const tailEnd = this.pos.clone().sub(this.velocity.clone().normalize().multiplyScalar(this.len));
+        const pos = this.tailMesh.geometry.attributes.position.array;
+        pos[0]=this.pos.x; pos[1]=this.pos.y; pos[2]=5;
+        pos[3]=tailEnd.x; pos[4]=tailEnd.y; pos[5]=5;
+        this.tailMesh.geometry.attributes.position.needsUpdate = true;
+      }
+
+      spawnGhost() {
+        const ghost = this.headMesh.clone();
+        ghost.material = this.headMesh.material.clone();
+        ghost.material.uniforms.uOpacity.value = 0.15;
+        ghost.material.uniforms.uColor.value.copy(this.headMesh.material.uniforms.uColor.value);
+        ghost.position.copy(this.pos);
+        ghost.scale.copy(this.headMesh.scale).multiplyScalar(0.9);
+        scene1.add(ghost);
+        this.ghosts.push(ghost);
+      }
+
+      updateGhosts() {
+        for (let i = this.ghosts.length - 1; i >= 0; i--) {
+          const g = this.ghosts[i];
+          g.material.uniforms.uOpacity.value -= 0.01;
+          g.scale.multiplyScalar(0.95);
+          if (g.material.uniforms.uOpacity.value <= 0) {
+            scene1.remove(g);
+            g.material.dispose();
+            this.ghosts.splice(i, 1);
+          }
+        }
+      }
+
+      update() {
+        this.updateGhosts();
+
+        if (this.hasCaptured) {
+          const el = performance.now() - this.captureTime;
+          const pulse = 1.0 + Math.sin(el * 0.0015) * 0.04;
+
+          if (this.capturedStar && this.capturedStar.visible) {
+            this.capturedStar.scale.set(2.5 * pulse, 2.5 * pulse, 1);
+            if (currentActiveScene === 1) {
+              this.capturedStar.material.uniforms.uOpacity.value = 0.75 + Math.sin(el * 0.0015) * 0.10;
+            }
+          }
+
+          if (currentActiveScene === 1) setHUDCopy("scene1-anchored");
+
+          if (STATE.handInFrame && STATE.isPalmOpen && currentActiveScene === 1 && el > 3000) {
+            startShuttleTransition();
+          }
+          return;
+        }
+
+        if (!this.active) {
+          if (performance.now() > this.nextSpawnTime) this.launch();
+          return;
+        }
+
+        const curAspect = window.innerWidth / window.innerHeight;
+        const isInside =
+          Math.abs(this.pos.x) < (frustumSize*curAspect/2-12) &&
+          Math.abs(this.pos.y) < (frustumSize/2-12);
+
+        if (STATE.isFist && isInside) {
+          this.headMesh.scale.lerp(new THREE.Vector3(2.5, 2.5, 1.0), 0.15);
+          this.headMesh.material.uniforms.uColor.value.lerp(CONFIG1.capturedMeteorColor, 0.1);
+          this.tailMesh.visible = false;
+
+          if (this.headMesh.scale.x > 2.45) {
+            const s = this.headMesh.clone();
+            s.material = this.headMesh.material.clone();
+            s.scale.set(2.5, 2.5, 1);
+            s.position.copy(this.pos);
+            scene1.add(s);
+
+            this.capturedStar = s;
+            this.captureTime = performance.now();
+
+            this.active = false;
+            this.hasCaptured = true;
+            this.headMesh.visible = false;
+
+            setHUDCopy("scene1-anchored");
+          }
+          return;
+        }
+
+        this.tailMesh.visible = true;
+        this.pos.add(this.velocity);
+        this.updateVis();
+
+        if (++this.frameCounter % 3 === 0) this.spawnGhost();
+
+        if (this.pos.x < -frustumSize*curAspect/2-50 || this.pos.y < -frustumSize/2-50) {
+          this.active = false;
+          this.headMesh.visible = false;
+          this.tailMesh.visible = false;
+          this.nextSpawnTime = performance.now() + 1000 + Math.random()*2000;
+        }
+      }
+    }
+    const meteor = new MeteorController();
+
+    // ---------- Scene2 ----------
+    let scene2, camera2, planetParticles, mainRing, ringPivot2;
+    let spriteFinal, spriteTransit, spriteTransitRing;
+    let spriteRingFinalWhite;
+    let scene2StarGroup, scene2StarsNear, scene2StarsFar, spriteStar;
+
+    const TRANSIT_TINT = new THREE.Color('#d9b3ff');
+    const WHITE_TINT = new THREE.Color('#ffffff');
+    const PLANET_FINAL_TINT = new THREE.Color('#f1dcff');
+
+    const WIDE_VIEW = 125;
+    const CLOSE_VIEW = 20;
+
+    const PLANET_COUNT = 120000;
+    const RING_COUNT = 180000;
+    const PLANET_SIZE = 0.22;
+    const RING_SIZE = 0.18;
+    const COLOR_BOOST = 1.8;
+
+    const PLANET_OPACITY_BOOST = 1.6;
+
+    const FINAL_SCENE2_SIZE_BOOST = 1.54;
+    const FINAL_SCENE2_EXTRA_OPACITY = 0.62;
+    const FINAL_SCENE2_RAMP_MS = 650;
+    let scene2BoostStart = 0;
+
+    const SCENE2_PLANET_SIZE_MUL = 1;
+    const SCENE2_RING_SIZE_MUL = 0.75;
+    const SCENE2_PLANET_BRIGHT_MUL = 2.2;
+    const SCENE2_RING_BRIGHT_MUL = 4.0;
+
+    const RING_VIS_FACTOR = 0.52;
+    const RING_SIZE_FACTOR = 0.88;
+
+    const TRANSIT_GLOBAL_DIM = 0.92;
+    const SCENE2_GLOBAL_DIM = 0.92;
+
+    const TRANSIT_EARLY_END = 0.70;
+    const TRANSIT_PLANET_EARLY_BOOST = 1.35;
+    const TRANSIT_RING_EARLY_DIM = 0.10;
+
+    const MID_DIP_CENTER = 0.56;
+    const MID_DIP_WIDTH = 0.22;
+    const MID_DIP_STRENGTH = 0.25;
+
+    const SCENE2_STAR_NEAR_COUNT = 100000;
+    const SCENE2_STAR_FAR_COUNT = 120000;
+    const STAR_NEAR_MIN_R = 30;
+    const STAR_NEAR_MAX_R = 130;
+    const STAR_FAR_MIN_R = 130;
+    const STAR_FAR_MAX_R = 520;
+    const STAR_NEAR_SIZE = 0.32;
+    const STAR_FAR_SIZE = 0.28;
+    const STAR_NEAR_OPACITY = 0.72;
+    const STAR_FAR_OPACITY = 0.58;
+
+    let curDist2 = 1200;
+    let targetDistance = WIDE_VIEW;
+    let targetRotationY = 0;
+    let lastTransitionTime = 0;
+    let scene2StartTime = 0;
+
+    let planetStage3MatchScale = 0.05;
+    let planetStage3MaxScale = 0.05;
+
+    const TRANSIT_DENSITY = {
+      minPlanetFrac: 0.18,
+      minRingFrac: 0.095,
+      densityFillEnd: 0.93,
+      densityEaseK: 2.10,
+      brightStart: 0.30,
+      brightEaseK: 2.30,
+      minOpacityMul: 0.55,
+      maxOpacityMul: 1.18,
+      minSizeMul: 0.98,
+      maxSizeMul: 1.14,
+      zoomCompMax: 1.45,
+      zoomCompPow: 2.10,
+      basePlanetOpacity: 0.32
+    };
+
+    let transitEffMax = 0;
+
+    let planetFinalOverlay = null;
+    let ringFinalOverlay = null;
+
+    let handoffActive = false;
+    let handoffStart = 0;
+    const HANDOFF_MS = 850;
+
+    let handoffFromPlanetOpacity = 0;
+    let handoffFromRingOpacity = 0;
+    let handoffFromPlanetSize = PLANET_SIZE;
+    let handoffFromRingSize = RING_SIZE;
+    let handoffFromPlanetScale = 1.0;
+    let handoffFromRingScale = 1.0;
+    let handoffFromPlanetDraw = 1;
+    let handoffFromRingDraw = 1;
+
+    function initScene2() {
+      scene2 = new THREE.Scene();
+      camera2 = new THREE.PerspectiveCamera(75, aspect, 0.1, 4000);
+
+      function makeSprite(stops) {
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const ctx = cv.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        for (const s of stops) g.addColorStop(s.p, s.c);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      spriteFinal = makeSprite([
+        { p: 0.0, c: 'rgba(255,255,255,1.0)' },
+        { p: 0.25, c: 'rgba(245,225,255,0.95)' },
+        { p: 0.55, c: 'rgba(210,190,255,0.25)' },
+        { p: 1.0, c: 'transparent' }
+      ]);
+
+      spriteTransit = makeSprite([
+        { p: 0.0, c: 'rgba(230,215,255,0.55)' },
+        { p: 0.20, c: 'rgba(205,165,255,0.45)' },
+        { p: 0.55, c: 'rgba(170,130,255,0.14)' },
+        { p: 1.0, c: 'transparent' }
+      ]);
+
+      spriteTransitRing = makeSprite([
+        { p: 0.0, c: 'rgba(255,255,255,0.60)' },
+        { p: 0.22, c: 'rgba(245,245,255,0.42)' },
+        { p: 0.60, c: 'rgba(210,210,255,0.12)' },
+        { p: 1.0, c: 'transparent' }
+      ]);
+
+      spriteRingFinalWhite = makeSprite([
+        { p: 0.0, c: 'rgba(255,255,255,0.78)' },
+        { p: 0.18, c: 'rgba(255,255,255,0.50)' },
+        { p: 0.52, c: 'rgba(220,225,255,0.14)' },
+        { p: 1.0, c: 'transparent' }
+      ]);
+
+      spriteStar = makeSprite([
+        { p: 0.0, c: 'rgba(255,255,255,1.0)' },
+        { p: 0.14, c: 'rgba(245,245,255,0.95)' },
+        { p: 0.42, c: 'rgba(210,210,255,0.28)' },
+        { p: 1.0, c: 'transparent' }
+      ]);
+
+      function buildStarLayer(count, rMin, rMax) {
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const u = Math.random();
+          const v = Math.random();
+          const theta = 2.0 * Math.PI * u;
+          const phi = Math.acos(2.0 * v - 1.0);
+
+          let x = Math.sin(phi) * Math.cos(theta);
+          let y = Math.sin(phi) * Math.sin(theta);
+          let z = Math.cos(phi);
+
+          if (z > 0 && Math.random() < 0.85) z = -z;
+
+          const rr = rMin + (rMax - rMin) * Math.pow(Math.random(), 0.62);
+          pos[i * 3] = x * rr;
+          pos[i * 3 + 1] = y * rr;
+          pos[i * 3 + 2] = z * rr;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        return g;
+      }
+
+      scene2StarGroup = new THREE.Group();
+
+      scene2StarsFar = new THREE.Points(
+        buildStarLayer(SCENE2_STAR_FAR_COUNT, STAR_FAR_MIN_R, STAR_FAR_MAX_R),
+        new THREE.PointsMaterial({
+          size: STAR_FAR_SIZE,
+          map: spriteStar,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+          opacity: 0.0
+        })
+      );
+      scene2StarsFar.material.color.set('#ffffff');
+      scene2StarsFar.renderOrder = -20;
+
+      scene2StarsNear = new THREE.Points(
+        buildStarLayer(SCENE2_STAR_NEAR_COUNT, STAR_NEAR_MIN_R, STAR_NEAR_MAX_R),
+        new THREE.PointsMaterial({
+          size: STAR_NEAR_SIZE,
+          map: spriteStar,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+          opacity: 0.0
+        })
+      );
+      scene2StarsNear.material.color.set('#ffffff');
+      scene2StarsNear.renderOrder = -10;
+
+      scene2StarGroup.add(scene2StarsFar);
+      scene2StarGroup.add(scene2StarsNear);
+      scene2.add(scene2StarGroup);
+
+      const pCount = PLANET_COUNT;
+      const pArr = new Float32Array(pCount * 3);
+      const cArr = new Float32Array(pCount * 3);
+
+      for (let i = 0; i < pCount; i++) {
+        const p = Math.random() * Math.PI * 2;
+        const tt = Math.acos((Math.random() * 2) - 1);
+
+        const r = 10 * (i < pCount * 0.75
+          ? (0.05 + 0.95 * Math.pow(Math.random(), 0.45))
+          : (0.97 + Math.random() * 0.06)
+        );
+
+        pArr[i*3] = r * Math.sin(tt) * Math.cos(p);
+        pArr[i*3 + 1] = r * Math.sin(tt) * Math.sin(p);
+        pArr[i*3 + 2] = r * Math.cos(tt);
+
+        const m = Math.random();
+        const df = r / 10;
+        let cr = (0.6 + m * 0.3) * df + 0.1;
+        let cg = (0.3 + m * 0.2) * df;
+        let cb = (0.8 + m * 0.2) * df + 0.2;
+
+        cr = Math.min(1.0, cr * COLOR_BOOST);
+        cg = Math.min(1.0, cg * COLOR_BOOST);
+        cb = Math.min(1.0, cb * COLOR_BOOST);
+
+        cArr[i*3] = cr;
+        cArr[i*3 + 1] = cg;
+        cArr[i*3 + 2] = cb;
+      }
+
+      const planetGeo = new THREE.BufferGeometry();
+      planetGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+      planetGeo.setAttribute('color', new THREE.BufferAttribute(cArr, 3));
+      planetGeo.setDrawRange(0, Math.floor(PLANET_COUNT * 0.05));
+
+      planetParticles = new THREE.Points(
+        planetGeo,
+        new THREE.PointsMaterial({
+          size: PLANET_SIZE,
+          map: spriteFinal,
+          vertexColors: true,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0
+        })
+      );
+      planetParticles.material.color.set('#ffffff');
+      scene2.add(planetParticles);
+
+      const rCount = RING_COUNT;
+      const rpArr = new Float32Array(rCount * 3);
+      const rcArr = new Float32Array(rCount * 3);
+
+      for (let i = 0; i < rCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+
+        let rr;
+        let tries = 0;
+        while (true) {
+          const base = (Math.random() * 2 - 1);
+          const d = Math.abs(base);
+          const keepProb = 1.0 - 0.55 * d;
+          if (Math.random() < keepProb || tries > 4) {
+            rr = 15 + base * 2.2;
+            break;
+          }
+          tries++;
+        }
+
+        const edgeNorm = Math.min(1.0, Math.abs(rr - 15) / 3.5);
+        const f = Math.pow(1.0 - edgeNorm, 2.3);
+
+        rpArr[i*3] = Math.cos(a) * rr;
+        rpArr[i*3 + 1] = (Math.random() + Math.random() - 1) * 1.2 * f;
+        rpArr[i*3 + 2] = Math.sin(a) * rr;
+
+        let b = (0.6 + Math.random() * 0.4) * f;
+        b = Math.min(1.0, b * (COLOR_BOOST * 0.92));
+
+        rcArr[i*3] = Math.min(1.0, b * 0.96);
+        rcArr[i*3 + 1] = Math.min(1.0, b * 0.93);
+        rcArr[i*3 + 2] = Math.min(1.0, b * 1.0);
+      }
+
+      const ringGeo2 = new THREE.BufferGeometry();
+      ringGeo2.setAttribute('position', new THREE.BufferAttribute(rpArr, 3));
+      ringGeo2.setAttribute('color', new THREE.BufferAttribute(rcArr, 3));
+      ringGeo2.setDrawRange(0, Math.floor(RING_COUNT * 0.05));
+
+      mainRing = new THREE.Points(
+        ringGeo2,
+        new THREE.PointsMaterial({
+          size: RING_SIZE,
+          vertexColors: true,
+          map: spriteRingFinalWhite,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0
+        })
+      );
+      mainRing.material.color.set('#ffffff');
+
+      ringPivot2 = new THREE.Group();
+      ringPivot2.add(mainRing);
+      ringPivot2.rotation.x = Math.PI * 8 / 180;
+      scene2.add(ringPivot2);
+
+      planetParticles.scale.setScalar(0.05);
+      mainRing.scale.setScalar(0.05);
+
+      planetFinalOverlay = new THREE.Points(
+        planetParticles.geometry,
+        new THREE.PointsMaterial({
+          size: PLANET_SIZE,
+          map: spriteFinal,
+          vertexColors: true,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0.0
+        })
+      );
+      planetFinalOverlay.material.color.copy(PLANET_FINAL_TINT);
+      planetFinalOverlay.visible = false;
+      planetFinalOverlay.renderOrder = 5;
+      scene2.add(planetFinalOverlay);
+
+      ringFinalOverlay = new THREE.Points(
+        mainRing.geometry,
+        new THREE.PointsMaterial({
+          size: RING_SIZE,
+          vertexColors: true,
+          map: spriteRingFinalWhite,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0.0
+        })
+      );
+      ringFinalOverlay.material.color.copy(WHITE_TINT);
+      ringFinalOverlay.visible = false;
+      ringFinalOverlay.renderOrder = 6;
+      ringPivot2.add(ringFinalOverlay);
+    }
+
+    // ---------- MediaPipe ----------
+    // IMPORTANT: camera is started ONLY after the initial music choice screen is dismissed.
+    function onResults(results) {
+      // If the music-permission screen is visible (shouldn't happen during start now),
+      // freeze gesture state to prevent accidental captures/toggles.
+      if (permUI && permUI.style.display === "flex") {
+        STATE.handInFrame = false;
+        STATE.isFist = false;
+        STATE.isPalmOpen = false;
+        updateHandUI();
+        return;
+      }
+
+      // If we’re getting results, the pipeline is alive. Release the loading overlay ASAP.
+      if (!sawFirstHandResult) {
+        sawFirstHandResult = true;
+        finishCalibration({ reason: "first_results" });
+      }
+
+      let fist = false, palmOpen = false, handLm = null;
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        STATE.handInFrame = true;
+        handLm = results.multiHandLandmarks[0];
+
+        const wrist = handLm[0];
+        let curled = 0;
+        const tips = [8,12,16,20], pips = [6,10,14,18];
+        let totalD = 0;
+
+        for (let i = 0; i < 4; i++) {
+          const dt = Math.sqrt((handLm[tips[i]].x - wrist.x)**2 + (handLm[tips[i]].y - wrist.y)**2);
+          const dp = Math.sqrt((handLm[pips[i]].x - wrist.x)**2 + (handLm[pips[i]].y - wrist.y)**2);
+          if (dt < dp) curled++;
+          totalD += dt;
+        }
+
+        fist = (curled >= 3 || totalD < 0.45);
+        palmOpen = (curled === 0 && totalD > 0.6);
+      } else {
+        STATE.handInFrame = false;
+      }
+
+      STATE.isFist = fist;
+      STATE.isPalmOpen = palmOpen;
+
+      updateHandUI();
+
+      // Scene2 interaction (GATED by instruction-load completion + 1.5s delay on first switches)
+      if (currentActiveScene === 2 && handLm) {
+        const now = Date.now();
+        if (now - scene2StartTime > 2000) {
+          const wantDistance = STATE.isFist ? WIDE_VIEW : CLOSE_VIEW;
+          const isAlreadyTargeting = (targetDistance === wantDistance);
+
+          if (!isAlreadyTargeting && (now - lastTransitionTime > 1000)) {
+            if (canSwitchScene2To(wantDistance)) {
+              // Mark first-time switches as completed (so subsequent switches are immediate after load)
+              if (wantDistance === CLOSE_VIEW && targetDistance === WIDE_VIEW) firstWideToCloseDone = true;
+              if (wantDistance === WIDE_VIEW && targetDistance === CLOSE_VIEW) firstCloseToWideDone = true;
+
+              targetDistance = wantDistance;
+              lastTransitionTime = now;
+            }
+          }
+
+          if (targetDistance === CLOSE_VIEW) {
+            targetRotationY = (Math.atan2(handLm[9].y - handLm[0].y, handLm[9].x - handLm[0].x) + Math.PI/2) * 1.8;
+          } else {
+            targetRotationY = 0;
+          }
+        }
+      }
+    }
+
+    const hands = new window.Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+    hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 });
+    hands.onResults(onResults);
+
+    const video = document.querySelector('.input_video');
+    const cam = new window.Camera(video, {
+      onFrame: async () => { await hands.send({ image: video }); },
+      width: 640,
+      height: 480
+    });
+
+    btnRetry?.addEventListener("click", async () => {
+      setLoadingText("Recalibrating the galaxy...", "Requesting camera and restarting gesture tracking");
+      showLoadingActions(false);
+
+      sawFirstHandResult = false;
+      calibrated = false;
+
+      if (loadingEl) loadingEl.style.display = "flex";
+
+      try {
+        cam.start();
+        setTimeout(() => {
+          if (!calibrated && !sawFirstHandResult) {
+            failCalibrationUI("Still calibrating...", "If you denied camera permission, enable it and retry — or continue.");
+          }
+        }, 2200);
+      } catch (e) {
+        console.error(e);
+        failCalibrationUI("Camera failed to start", "Allow camera access in the browser, then retry — or continue.");
+      }
+    });
+
+    function computeInitialPlanetMatchScale() {
+      if (!meteor.capturedStar || !camera2) return 0.05;
+
+      const meteorScaleNow = meteor.capturedStar.scale.x;
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera2.fov * 0.5));
+      const dist2 = 1200;
+
+      let matchScale = (meteorScaleNow * camera1.zoom * dist2 * tanHalfFov) / (frustumSize * 5.0);
+      matchScale *= MATCH_SCALE_BOOST;
+
+      return THREE.MathUtils.clamp(matchScale, 0.05, 30.0);
+    }
+
+    function startShuttleTransition() {
+      currentActiveScene = 1.5;
+      transitionStartTime = performance.now();
+      transitionProgress = 0;
+      transitEffMax = 0;
+
+      setHUDCopy("scene1-traveling");
+
+      starMat.uniforms.uGlobalOpacity.value = 1.0;
+      ringMat.uniforms.uGlobalOpacity.value = 1.0;
+      shuttleStarMat.uniforms.uGlobalOpacity.value = 0.0;
+
+      camera1.zoom = 1.0;
+      camera1.updateProjectionMatrix();
+
+      if (meteor.capturedStar) {
+        catchPoint.copy(meteor.capturedStar.position);
+        camStartPos.set(camera1.position.x, camera1.position.y);
+      }
+
+      planetStage3MatchScale = computeInitialPlanetMatchScale();
+      planetStage3MaxScale = planetStage3MatchScale;
+
+      if (planetParticles) {
+        planetParticles.material.opacity = 0.0;
+        mainRing.material.opacity = 0.0;
+
+        planetParticles.scale.setScalar(planetStage3MatchScale);
+        mainRing.scale.setScalar(planetStage3MatchScale);
+
+        planetParticles.material.map = spriteTransit;
+        planetParticles.material.needsUpdate = true;
+
+        mainRing.material.map = spriteTransitRing;
+        mainRing.material.needsUpdate = true;
+
+        planetParticles.material.color.copy(TRANSIT_TINT);
+        mainRing.material.color.copy(WHITE_TINT);
+
+        const p0 = Math.floor(PLANET_COUNT * TRANSIT_DENSITY.minPlanetFrac);
+        const r0 = Math.floor(RING_COUNT * TRANSIT_DENSITY.minRingFrac);
+        planetParticles.geometry.setDrawRange(0, Math.max(1, p0));
+        mainRing.geometry.setDrawRange(0, Math.max(1, r0));
+      }
+    }
+
+    // --- 1.5 -> 2 crossfade handoff ---
+    function switchToScene2() {
+      currentActiveScene = 2;
+      scene2StartTime = Date.now();
+      scene2BoostStart = performance.now();
+
+      // reset gating + 1.5s "post-loaded" delays for the FIRST wide->close and FIRST close->wide
+      firstWideToCloseDone = false;
+      firstCloseToWideDone = false;
+
+      // reset stage-load flags so gating works deterministically on first arrival
+      setStageLoaded("scene2-wide", false);
+      setStageLoaded("scene2-close", false);
+
+      setHUDCopy("scene2-wide");
+      updateHandUI();
+
+      camera1.zoom = 1.0;
+      camera1.updateProjectionMatrix();
+
+      targetDistance = WIDE_VIEW;
+
+      if (scene2StarsNear && scene2StarsFar) {
+        const base = 0.92 * SCENE2_GLOBAL_DIM;
+        scene2StarsNear.material.opacity = base * STAR_NEAR_OPACITY;
+        scene2StarsFar.material.opacity = base * STAR_FAR_OPACITY;
+      }
+
+      if (planetParticles && mainRing && planetFinalOverlay && ringFinalOverlay) {
+        handoffFromPlanetOpacity = planetParticles.material.opacity;
+        handoffFromRingOpacity = mainRing.material.opacity;
+
+        handoffFromPlanetSize = planetParticles.material.size;
+        handoffFromRingSize = mainRing.material.size;
+
+        handoffFromPlanetScale = planetParticles.scale.x;
+        handoffFromRingScale = mainRing.scale.x;
+
+        handoffFromPlanetDraw = planetParticles.geometry.drawRange.count;
+        handoffFromRingDraw = mainRing.geometry.drawRange.count;
+
+        planetFinalOverlay.visible = true;
+        ringFinalOverlay.visible = true;
+
+        planetFinalOverlay.scale.setScalar(handoffFromPlanetScale);
+        ringFinalOverlay.scale.setScalar(handoffFromRingScale);
+
+        planetFinalOverlay.material.size = handoffFromPlanetSize;
+        ringFinalOverlay.material.size = handoffFromRingSize;
+
+        planetFinalOverlay.geometry.setDrawRange(0, handoffFromPlanetDraw);
+        ringFinalOverlay.geometry.setDrawRange(0, handoffFromRingDraw);
+
+        planetFinalOverlay.material.opacity = 0.0;
+        ringFinalOverlay.material.opacity = 0.0;
+
+        scene2BoostStart = performance.now() - FINAL_SCENE2_RAMP_MS;
+
+        handoffActive = true;
+        handoffStart = performance.now();
+      }
+    }
+
+    // ---------- Main loop ----------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const t = clock.getElapsedTime();
+      const now = performance.now();
+
+      updateHandUI();
+
+      if (currentActiveScene === 1) {
+        if (!meteor.hasCaptured) setHUDCopy("scene1-ready");
+
+        starMat.uniforms.uTime.value = t;
+        ringMat.uniforms.uTime.value = t;
+
+        shuttleStarMat.uniforms.uTime.value = t;
+        shuttleStarMat.uniforms.uGlobalOpacity.value = 0.0;
+
+        starSystem.rotation.z = t * 0.005;
+        ringSystem.rotation.z = -t * 0.01;
+        shuttleStarSystem.rotation.z = t * 0.01;
+
+        meteor.update();
+        composer1.render();
+      }
+
+      else if (currentActiveScene === 1.5) {
+        const elapsedS = (now - transitionStartTime) / 1000;
+
+        if (elapsedS < STAGE_DURATIONS.ALIGN) {
+          const p = elapsedS / STAGE_DURATIONS.ALIGN;
+          const easedP = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+          camera1.position.x = THREE.MathUtils.lerp(camStartPos.x, catchPoint.x, easedP);
+          camera1.position.y = THREE.MathUtils.lerp(camStartPos.y, catchPoint.y, easedP);
+
+          starMat.uniforms.uTime.value = t;
+          ringMat.uniforms.uTime.value = t;
+
+          shuttleStarMat.uniforms.uTime.value = t;
+          shuttleStarMat.uniforms.uGlobalOpacity.value = 0.0;
+
+          starSystem.rotation.z = t * 0.005;
+          ringSystem.rotation.z = -t * 0.01;
+          shuttleStarSystem.rotation.z = t * 0.01;
+
+          composer1.render();
+        }
+
+        else if (elapsedS < STAGE_DURATIONS.ALIGN + STAGE_DURATIONS.HOLD) {
+          camera1.position.set(catchPoint.x, catchPoint.y, 100);
+
+          const pulse = 1.0 + Math.sin((now - meteor.captureTime) * 0.0015) * 0.08;
+          meteor.capturedStar.scale.set(2.5 * pulse, 2.5 * pulse, 1);
+          meteor.capturedStar.material.uniforms.uOpacity.value = 0.8 + Math.sin((now - meteor.captureTime) * 0.0015) * 0.2;
+
+          starMat.uniforms.uTime.value = t;
+          ringMat.uniforms.uTime.value = t;
+
+          shuttleStarMat.uniforms.uTime.value = t;
+          shuttleStarMat.uniforms.uGlobalOpacity.value = 0.0;
+
+          starSystem.rotation.z = t * 0.005;
+          ringSystem.rotation.z = -t * 0.01;
+          shuttleStarSystem.rotation.z = t * 0.01;
+
+          composer1.render();
+        }
+
+        else {
+          const shuttleElapsed = elapsedS - (STAGE_DURATIONS.ALIGN + STAGE_DURATIONS.HOLD);
+          transitionProgress = Math.min(shuttleElapsed / STAGE_DURATIONS.SHUTTLE, 1.0);
+
+          const p = warpShuttleProgressKeepLook(transitionProgress);
+
+          const planetIn = THREE.MathUtils.smoothstep(p, 0.00, 0.28);
+          const meteorOut = THREE.MathUtils.smoothstep(p, 0.00, 0.40);
+          const fadeIn = planetIn;
+
+          camera1.zoom = 1.0 + Math.pow(p, 3) * 65;
+          camera1.updateProjectionMatrix();
+
+          curDist2 = 1200 - (Math.pow(p, 1.3) * (1200 - WIDE_VIEW));
+          camera2.position.z = curDist2;
+
+          if (meteor.capturedStar) {
+            meteor.capturedStar.visible = true;
+            const meteorAlpha = (1.0 - meteorOut);
+            meteor.capturedStar.material.uniforms.uOpacity.value = Math.max(0.0, 0.70 * meteorAlpha);
+            const s = 2.5 * (1.0 + 0.15 * (1.0 - meteorAlpha));
+            meteor.capturedStar.scale.set(s, s, 1);
+          }
+
+          if (planetParticles) {
+            const zoomNorm = clamp01(Math.log(camera1.zoom) / Math.log(70.0));
+            const zGate = THREE.MathUtils.smoothstep(zoomNorm, 0.50, 1.0);
+            const zoomAccel = Math.pow(zGate, 4.8);
+
+            let pEff = clamp01(p * (0.062 + 1.52 * zoomAccel));
+
+            const pivot = 0.48;
+            const fastK = 1.10;
+            const slowK = 0.86;
+            if (pEff < pivot) pEff = pEff * fastK;
+            else pEff = pivot * fastK + (pEff - pivot) * slowK;
+            pEff = clamp01(pEff);
+
+            transitEffMax = Math.max(transitEffMax, pEff);
+            pEff = transitEffMax;
+
+            const densT = clamp01(pEff / TRANSIT_DENSITY.densityFillEnd);
+            const densCurve = easeOutPow(densT, TRANSIT_DENSITY.densityEaseK);
+
+            const planetCountNow = Math.floor(
+              PLANET_COUNT * (TRANSIT_DENSITY.minPlanetFrac + (1.0 - TRANSIT_DENSITY.minPlanetFrac) * densCurve)
+            );
+            const ringCountNow = Math.floor(
+              RING_COUNT * (TRANSIT_DENSITY.minRingFrac + (1.0 - TRANSIT_DENSITY.minRingFrac) * densCurve)
+            );
+
+            planetParticles.geometry.setDrawRange(0, Math.max(1, planetCountNow));
+            mainRing.geometry.setDrawRange(0, Math.max(1, ringCountNow));
+
+            const bT = clamp01((pEff - TRANSIT_DENSITY.brightStart) / (1.0 - TRANSIT_DENSITY.brightStart));
+            const bCurve = easeOutPow(bT, TRANSIT_DENSITY.brightEaseK);
+
+            const opacityMul = THREE.MathUtils.lerp(TRANSIT_DENSITY.minOpacityMul, TRANSIT_DENSITY.maxOpacityMul, bCurve);
+            const zoomComp = 1.0 + TRANSIT_DENSITY.zoomCompMax * Math.pow(zoomNorm, TRANSIT_DENSITY.zoomCompPow);
+
+            let planetAlpha = Math.max(TRANSIT_DENSITY.basePlanetOpacity, fadeIn * PLANET_OPACITY_BOOST);
+            planetAlpha *= opacityMul;
+            planetAlpha *= zoomComp;
+
+            const softIn = THREE.MathUtils.smoothstep(p, 0.02, 0.16);
+            planetAlpha *= (0.62 + 0.38 * softIn);
+
+            const u = 1.0 - Math.abs((p - MID_DIP_CENTER) / MID_DIP_WIDTH);
+            planetAlpha *= (1.0 - MID_DIP_STRENGTH * smooth01(u));
+
+            planetAlpha *= TRANSIT_GLOBAL_DIM;
+
+            const FAR_BRIGHT_END = 0.95;
+            const FAR_BRIGHT_BOOST = 2.2;
+            const farT = THREE.MathUtils.smoothstep(p, 0.0, FAR_BRIGHT_END);
+            const farBoost = THREE.MathUtils.lerp(FAR_BRIGHT_BOOST, 1.0, farT);
+            planetAlpha *= farBoost;
+
+            const earlyT = THREE.MathUtils.smoothstep(p, 0.0, TRANSIT_EARLY_END);
+            const planetEarlyMul = THREE.MathUtils.lerp(TRANSIT_PLANET_EARLY_BOOST, 1.5, earlyT);
+            const ringEarlyMul = THREE.MathUtils.lerp(TRANSIT_RING_EARLY_DIM, 1.5, earlyT);
+
+            planetAlpha *= planetEarlyMul;
+
+            planetParticles.material.opacity = planetAlpha;
+            mainRing.material.opacity = planetAlpha * 0.1 * ringEarlyMul;
+
+            const sizeMul = THREE.MathUtils.lerp(TRANSIT_DENSITY.minSizeMul, TRANSIT_DENSITY.maxSizeMul, bCurve);
+            const sizeComp = 1.0 + 0.22 * Math.pow(zoomNorm, 1.15);
+
+            planetParticles.material.size = PLANET_SIZE * sizeMul * sizeComp;
+            mainRing.material.size = RING_SIZE * sizeMul * sizeComp * 1.15;
+
+            planetParticles.material.color.copy(TRANSIT_TINT);
+            mainRing.material.color.copy(WHITE_TINT);
+
+            const growP = THREE.MathUtils.clamp(p / 0.30, 0, 1);
+            const growT = THREE.MathUtils.smoothstep(growP, 0.0, 1.0);
+
+            let planetS = THREE.MathUtils.lerp(planetStage3MatchScale, 1.0, growT);
+            planetS = Math.max(planetStage3MaxScale, planetS);
+            planetStage3MaxScale = planetS;
+
+            planetParticles.scale.setScalar(planetS);
+            mainRing.scale.setScalar(planetS);
+          }
+
+          starMat.uniforms.uTime.value = t;
+          ringMat.uniforms.uTime.value = t;
+
+          starSystem.rotation.z = t * 0.005;
+          ringSystem.rotation.z = -t * 0.01;
+
+          const skyFade = 1.0 - THREE.MathUtils.smoothstep(p, 0.92, 1.00);
+          starMat.uniforms.uGlobalOpacity.value = Math.max(0.0, skyFade);
+          ringMat.uniforms.uGlobalOpacity.value = Math.max(0.0, skyFade);
+
+          shuttleStarMat.uniforms.uTime.value = t;
+          const shuttleIn = THREE.MathUtils.smoothstep(p, 0.03, 0.28);
+          const shuttleOut = 1.0 - THREE.MathUtils.smoothstep(p, 0.90, 1.00);
+          shuttleStarMat.uniforms.uGlobalOpacity.value = Math.max(0.0, Math.min(1.0, shuttleIn * shuttleOut));
+          shuttleStarSystem.position.x = catchPoint.x * 0.15;
+          shuttleStarSystem.position.y = catchPoint.y * 0.15;
+          shuttleStarSystem.rotation.z = t * 0.01;
+
+          mountainLayers.forEach(m => m.material.opacity = Math.max(0, 1 - p * 3));
+          if (planetParticles) planetParticles.rotation.y += 0.008;
+
+          renderer.autoClear = false;
+          renderer.clear();
+
+          renderPass1.clear = true;
+          composer1.render();
+
+          renderer.clearDepth();
+          renderer.render(scene2, camera2);
+
+          renderer.autoClear = true;
+
+          if (transitionProgress >= 1.0) switchToScene2();
+        }
+      }
+
+      else if (currentActiveScene === 2) {
+        if (targetDistance === CLOSE_VIEW) setHUDCopy("scene2-close");
+        else setHUDCopy("scene2-wide");
+
+        const bt = Math.min(1, Math.max(0, (now - scene2BoostStart) / FINAL_SCENE2_RAMP_MS));
+        const eased = bt < 0.5 ? 4 * bt * bt * bt : 1 - Math.pow(-2 * bt + 2, 3) / 2;
+
+        const finalPlanetSize =
+          PLANET_SIZE * SCENE2_PLANET_SIZE_MUL * (1.0 + (FINAL_SCENE2_SIZE_BOOST - 1.0) * eased);
+
+        const finalRingSize =
+          RING_SIZE * SCENE2_RING_SIZE_MUL * (1.0 + (FINAL_SCENE2_SIZE_BOOST - 1.0) * eased) * RING_SIZE_FACTOR;
+
+        const opBoost = (1.0 + FINAL_SCENE2_EXTRA_OPACITY * eased) * SCENE2_GLOBAL_DIM;
+        const finalPlanetOpacity = opBoost * SCENE2_PLANET_BRIGHT_MUL;
+        const finalRingOpacity = opBoost * RING_VIS_FACTOR * SCENE2_RING_BRIGHT_MUL;
+
+        if (handoffActive && planetFinalOverlay && ringFinalOverlay) {
+          const kRaw = clamp01((now - handoffStart) / HANDOFF_MS);
+          const k = THREE.MathUtils.smoothstep(kRaw, 0.0, 1.0);
+
+          planetParticles.material.opacity = handoffFromPlanetOpacity * (1.0 - k);
+          mainRing.material.opacity = handoffFromRingOpacity * (1.0 - k);
+
+          planetParticles.material.size = handoffFromPlanetSize;
+          mainRing.material.size = handoffFromRingSize;
+
+          planetParticles.scale.setScalar(handoffFromPlanetScale);
+          mainRing.scale.setScalar(handoffFromRingScale);
+
+          planetParticles.geometry.setDrawRange(0, handoffFromPlanetDraw);
+          mainRing.geometry.setDrawRange(0, handoffFromRingDraw);
+
+          planetFinalOverlay.material.opacity = finalPlanetOpacity * k;
+          ringFinalOverlay.material.opacity = finalRingOpacity * k;
+
+          planetFinalOverlay.material.size = THREE.MathUtils.lerp(handoffFromPlanetSize, finalPlanetSize, k);
+          ringFinalOverlay.material.size = THREE.MathUtils.lerp(handoffFromRingSize, finalRingSize, k);
+
+          planetFinalOverlay.scale.setScalar(handoffFromPlanetScale);
+          ringFinalOverlay.scale.setScalar(handoffFromRingScale);
+
+          planetFinalOverlay.geometry.setDrawRange(0, Math.floor(THREE.MathUtils.lerp(handoffFromPlanetDraw, PLANET_COUNT, k)));
+          ringFinalOverlay.geometry.setDrawRange(0, Math.floor(THREE.MathUtils.lerp(handoffFromRingDraw, RING_COUNT, k)));
+
+          planetFinalOverlay.rotation.copy(planetParticles.rotation);
+          ringFinalOverlay.rotation.copy(mainRing.rotation);
+
+          if (kRaw >= 1.0) {
+            handoffActive = false;
+
+            scene2.remove(planetParticles);
+            ringPivot2.remove(mainRing);
+
+            if (planetParticles.material) planetParticles.material.dispose();
+            if (mainRing.material) mainRing.material.dispose();
+
+            planetParticles = planetFinalOverlay;
+            mainRing = ringFinalOverlay;
+
+            planetParticles.scale.setScalar(handoffFromPlanetScale);
+            mainRing.scale.setScalar(handoffFromRingScale);
+
+            planetFinalOverlay = null;
+            ringFinalOverlay = null;
+          }
+        } else {
+          planetParticles.material.size = finalPlanetSize;
+          mainRing.material.size = finalRingSize;
+
+          planetParticles.material.opacity = finalPlanetOpacity;
+          mainRing.material.opacity = finalRingOpacity;
+        }
+
+        if (scene2StarsNear && scene2StarsFar) {
+          const base = 0.92 * SCENE2_GLOBAL_DIM;
+          scene2StarsNear.material.opacity = base * STAR_NEAR_OPACITY;
+          scene2StarsFar.material.opacity = base * STAR_FAR_OPACITY;
+        }
+
+        if (scene2StarGroup) {
+          scene2StarGroup.rotation.y += 0.00006;
+          scene2StarGroup.rotation.x = Math.sin(t * 0.10) * 0.010;
+        }
+
+        planetParticles.rotation.y += 0.0006;
+        mainRing.rotation.y += 0.0004;
+
+        const lf = (targetDistance < curDist2) ? 0.025 : 0.05;
+        curDist2 += (targetDistance - curDist2) * lf;
+        camera2.position.z = curDist2;
+
+        scene2.rotation.y += (targetRotationY - scene2.rotation.y) * 0.08;
+        scene2.rotation.x = Math.sin(t * 0.12) * 0.012;
+
+        renderer.render(scene2, camera2);
+      }
+    }
+
+    // ---------- Resize ----------
+    window.addEventListener('resize', () => {
+      const a = window.innerWidth / window.innerHeight;
+
+      camera1.left = -frustumSize * a / 2;
+      camera1.right = frustumSize * a / 2;
+      camera1.top = frustumSize / 2;
+      camera1.bottom = -frustumSize / 2;
+      camera1.updateProjectionMatrix();
+
+      if (camera2) {
+        camera2.aspect = a;
+        camera2.updateProjectionMatrix();
+      }
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer1.setSize(window.innerWidth, window.innerHeight);
+      composer1.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    });
+
+    // ---------- Start / flow control ----------
+    function startCameraAndCalibration() {
+      // show loading now (after music choice)
+      calibrated = false;
+      sawFirstHandResult = false;
+
+      if (loadingEl) loadingEl.style.display = "flex";
+      setLoadingText("Calibrating the galaxy...", "Aligning starlight and gestures");
+      showLoadingActions(false);
+
+      try {
+        cam.start();
+      } catch (e) {
+        console.error(e);
+        failCalibrationUI("Camera failed to start", "Allow camera access in the browser, then retry — or continue.");
+      }
+
+      // If camera is blocked or slow, don’t get stuck forever.
+      setTimeout(() => {
+        if (!calibrated && !sawFirstHandResult) {
+          failCalibrationUI("Still calibrating...", "If the browser is waiting on camera permission, allow it — or continue.");
+        }
+      }, 2200);
+
+      setTimeout(() => {
+        if (!calibrated) {
+          finishCalibration({ reason: "timeout_autocontinue" });
+        }
+      }, 4500);
+    }
+
+    let didStartFromMusicScreen = false;
+
+    permEnableBtn?.addEventListener("click", async () => {
+      if (didStartFromMusicScreen) return;
+      didStartFromMusicScreen = true;
+
+      musicWanted = true;
+      persistWanted();
+      const ok = await tryStartMusic({ fromUserGesture: true });
+      if (!ok) {
+        // if blocked, keep experience moving and revert state to off
+        musicWanted = false;
+        persistWanted();
+        stopMusic();
+      }
+
+      showPermissionPrompt(false);
+
+      if (musicToggle) musicToggle.style.display = "inline-flex";
+
+      startCameraAndCalibration();
+    });
+
+    permNoBtn?.addEventListener("click", () => {
+      if (didStartFromMusicScreen) return;
+      didStartFromMusicScreen = true;
+
+      musicWanted = false;
+      persistWanted();
+      stopMusic();
+
+      showPermissionPrompt(false);
+
+      if (musicToggle) musicToggle.style.display = "inline-flex";
+
+      startCameraAndCalibration();
+    });
+
+    window.onload = () => {
+      initScene2();
+      renderer.render(scene2, camera2);
+
+      // Initial state: show music screen, do NOT start camera yet.
+      showPermissionPrompt(true);
+      if (loadingEl) loadingEl.style.display = "none";
+      showLoadingActions(false);
+    };
+  </script>
+</body>
+</html>
